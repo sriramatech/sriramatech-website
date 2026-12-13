@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en-IN" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Smart Trip Planner Agent — best day to travel, weather and packing list</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1a2430;--muted:#5a6675;--line:#dde3ec;--accent:#0f6cbd;--accent-ink:#fff;--good:#0e700e;--goodbg:#e7f5e7;--warn:#8a5a00;--warnbg:#fff4d6;--bad:#b10e1c;--badbg:#fde7e9;--chip:#eef2f7}
+@media (prefers-color-scheme: dark){:root{--bg:#10151b;--card:#19202a;--ink:#e6edf3;--muted:#9aa7b6;--line:#2c3541;--accent:#4aa3ff;--accent-ink:#0b1220;--good:#6ccb5f;--goodbg:#14301a;--warn:#f2c661;--warnbg:#3a2f12;--bad:#ff8a8a;--badbg:#3d1a1d;--chip:#232c38}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:var(--accent);color:var(--accent-ink);padding:18px 24px}
+header h1{margin:0;font-size:1.45rem}header p{margin:4px 0 0;opacity:.92}
+main{max-width:1050px;margin-inline:auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-block-end:16px}
+.card h2{margin:0 0 10px;font-size:1.1rem}
+.grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.2fr;gap:12px}
+@media (max-width:760px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;font-weight:600;font-size:.85rem;margin-block-end:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{padding:9px 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.6;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-block-start:12px}
+.muted{color:var(--muted);font-size:.88rem}
+.hidden{display:none}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{padding:4px 0}
+.steps li::before{content:"⏳ "}.steps li.ok::before{content:"✅ "}.steps li.err::before{content:"⚠️ "}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi .v{font-size:1.25rem;font-weight:700}
+.best{border:2px solid var(--good);background:var(--goodbg)}
+.worst{border:2px solid var(--bad);background:var(--badbg)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:7px;border-block-end:1px solid var(--line);text-align:start;vertical-align:middle}
+th{background:var(--chip)}
+tr.top td{background:var(--goodbg)}
+.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:.78rem;font-weight:700}
+.p-great{background:var(--good);color:#fff}.p-good{background:var(--goodbg);color:var(--good)}.p-fair{background:var(--warnbg);color:var(--warn)}.p-poor{background:var(--badbg);color:var(--bad)}
+.alerts li{margin-block-end:4px}
+.pack{columns:2;padding-inline-start:20px}
+@media (max-width:600px){.pack{columns:1}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-block-end:10px}
+.chip{padding:5px 12px;border-radius:16px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:600;font-size:.85rem}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.lnk a{margin-inline-end:8px;white-space:nowrap}
+.itin li{margin-block-end:8px}
+pre{white-space:pre-wrap;background:var(--chip);border-radius:6px;padding:10px;font:inherit;font-size:.9rem;margin:0}
+.src{font-size:.72rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧭 Smart Trip Planner Agent</h1>
+  <p>Tell it where and when you are going. It checks live weather and air quality, finds famous temples and places with distances from the bus stand, plans each day and builds your packing list.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>1. Your trip</h2>
+    <div class="grid">
+      <div><label for="city">Destination city</label><input id="city" placeholder="e.g. Visakhapatnam, Goa, Ooty, Dubai" autocomplete="off"></div>
+      <div><label for="start">From date</label><input id="start" type="date"></div>
+      <div><label for="end">To date</label><input id="end" type="date"></div>
+      <div><label for="purpose">Trip type</label><select id="purpose">
+        <option value="sightseeing">Sightseeing / family</option>
+        <option value="beach">Beach</option>
+        <option value="hills">Hills / trekking</option>
+        <option value="business">Business</option>
+        <option value="pilgrimage">Pilgrimage</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <button id="goBtn" type="button">Plan my trip</button>
+      <span id="msg" class="muted" role="status"></span>
+    </div>
+    <div id="pickWrap" class="row hidden"><label for="pick" style="margin:0">Did you mean:</label><select id="pick" style="width:auto"></select></div>
+  </div>
+
+  <div id="traceCard" class="card hidden">
+    <h2>What the agent is doing</h2>
+    <ul class="steps" id="trace"></ul>
+  </div>
+
+  <div id="out" class="hidden">
+    <div class="card">
+      <h2 id="title">2. Your plan</h2>
+      <div class="hero" id="hero"></div>
+    </div>
+    <div class="card">
+      <h2>3. Alerts</h2>
+      <ul class="alerts" id="alerts"></ul>
+    </div>
+    <div class="card">
+      <h2>4. Day-by-day</h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>Day</th><th>Weather</th><th>Temp (max / min)</th><th>Rain chance</th><th>UV</th><th>Wind</th><th>Air quality</th><th>Travel score</th></tr></thead><tbody id="days"></tbody></table></div>
+      <p class="muted" id="srcNote"></p>
+    </div>
+    <div class="card">
+      <h2>5. Famous places to visit</h2>
+      <div class="row" style="margin-block-start:0;margin-block-end:10px"><label for="busSel" style="margin:0">Distances from:</label><select id="busSel" style="width:auto"></select>
+        <label for="sortSel" style="margin:0">Sort by:</label><select id="sortSel" style="width:auto"><option value="fame">Most famous first</option><option value="dist">Nearest first</option></select></div>
+      <div class="chips" id="chips" role="group" aria-label="Filter places"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Place</th><th>Type</th><th>Distance by road</th><th>Open / close</th><th>Entry fee</th><th>Links</th></tr></thead><tbody id="places"></tbody></table></div>
+      <p class="muted" id="placesNote"></p>
+    </div>
+    <div class="card">
+      <h2>6. Suggested day-by-day plan</h2>
+      <ul class="itin" id="itin"></ul>
+    </div>
+    <div class="card">
+      <h2>7. Packing list</h2>
+      <ul class="pack" id="pack"></ul>
+    </div>
+    <div class="card">
+      <h2>8. Share your plan</h2>
+      <pre id="shareText"></pre>
+      <div class="row"><button id="copyBtn" type="button">Copy plan</button><button id="linkBtn" type="button" class="secondary">Copy link to this plan</button><span id="copyMsg" class="muted" role="status"></span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <p class="muted">The agent finds the city, gets the live forecast (up to 16 days ahead) and air quality, finds famous places and the main bus stand, measures road distances, scores each day, and puts outdoor places on the best-weather days. For dates further ahead it uses the weather on the same dates last year as a guide. Data: Open-Meteo (weather), Wikidata (places), OpenStreetMap routing (distances) — all free public services. Nothing you type is stored.</p>
+  </div>
+</main>
+<script>
+"use strict";
+var FORECAST_DAYS = 16, MAX_TRIP_DAYS = 14;
+var WMO = {0:["☀️","Clear"],1:["🌤️","Mostly clear"],2:["⛅","Partly cloudy"],3:["☁️","Cloudy"],45:["🌫️","Fog"],48:["🌫️","Fog"],51:["🌦️","Light drizzle"],53:["🌦️","Drizzle"],55:["🌧️","Heavy drizzle"],56:["🌧️","Freezing drizzle"],57:["🌧️","Freezing drizzle"],61:["🌦️","Light rain"],63:["🌧️","Rain"],65:["🌧️","Heavy rain"],66:["🌧️","Freezing rain"],67:["🌧️","Freezing rain"],71:["🌨️","Light snow"],73:["🌨️","Snow"],75:["❄️","Heavy snow"],77:["🌨️","Snow grains"],80:["🌦️","Rain showers"],81:["🌧️","Rain showers"],82:["⛈️","Violent showers"],85:["🌨️","Snow showers"],86:["❄️","Snow showers"],95:["⛈️","Thunderstorm"],96:["⛈️","Thunderstorm with hail"],99:["⛈️","Thunderstorm with hail"]};
+function wmo(c){ return WMO[c] || ["🌡️","Weather"]; }
+function isoOf(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function addDays(iso, n){ var p = iso.split("-"); var d = new Date(+p[0], +p[1]-1, +p[2]); d.setDate(d.getDate()+n); return isoOf(d); }
+function daysBetween(a, b){ var pa = a.split("-"), pb = b.split("-"); return Math.round((Date.UTC(+pb[0],+pb[1]-1,+pb[2]) - Date.UTC(+pa[0],+pa[1]-1,+pa[2])) / 86400000); }
+function minusYear(iso){ var p = iso.split("-"); var y = +p[0]-1; if (p[1] === "02" && p[2] === "29") p[2] = "28"; return y+"-"+p[1]+"-"+p[2]; }
+function niceDay(iso){ var p = iso.split("-"); return new Date(+p[0], +p[1]-1, +p[2]).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}); }
+
+/* ---- Decision logic: score a day for travel (0-100) ---- */
+function scoreDay(d, purpose){
+  var s = 100, why = [];
+  var rp = d.rainProb, rs = d.rainSum || 0;
+  if (rp != null){ var pen = rp * (purpose === "beach" || purpose === "hills" ? 0.7 : 0.5); s -= pen; if (rp >= 60) why.push("high chance of rain"); }
+  else if (rs > 0){ s -= Math.min(35, rs * 4); }
+  if (rs >= 10){ s -= 15; why.push("heavy rain"); }
+  if (d.code >= 95){ s -= 25; why.push("thunderstorm"); }
+  if (d.tmax >= 40){ s -= 30; why.push("extreme heat"); } else if (d.tmax >= 36){ s -= 15; why.push("very hot"); }
+  if (d.tmin <= 2){ s -= 20; why.push("freezing nights"); } else if (d.tmin <= 8){ s -= 8; why.push("cold nights"); }
+  if (d.uv != null && d.uv >= 9){ s -= 8; why.push("very high UV"); }
+  if (d.wind >= 45){ s -= 20; why.push("strong winds"); } else if (d.wind >= 30){ s -= 8; why.push("windy"); }
+  if (d.aqi != null){ if (d.aqi > 200){ s -= 25; why.push("very poor air"); } else if (d.aqi > 150){ s -= 15; why.push("unhealthy air"); } else if (d.aqi > 100){ s -= 6; why.push("moderate-poor air"); } }
+  s = Math.max(0, Math.min(100, Math.round(s)));
+  return {score:s, why:why};
+}
+function label(s){ return s >= 80 ? ["Great","p-great"] : s >= 60 ? ["Good","p-good"] : s >= 40 ? ["Fair","p-fair"] : ["Poor","p-poor"]; }
+
+function buildAlerts(days){
+  var a = [];
+  days.forEach(function(d){
+    if (d.code >= 95) a.push("⛈️ Thunderstorm likely on " + niceDay(d.date) + ". Avoid open areas and beaches that day.");
+    else if (d.rainProb != null && d.rainProb >= 70) a.push("🌧️ " + d.rainProb + "% chance of rain on " + niceDay(d.date) + ". Keep an umbrella and plan indoor stops.");
+    if (d.tmax >= 38) a.push("🔥 Very hot on " + niceDay(d.date) + " (" + Math.round(d.tmax) + "°C). Go out early morning or evening and drink plenty of water.");
+    if (d.tmin <= 5) a.push("🥶 Cold night on " + niceDay(d.date) + " (" + Math.round(d.tmin) + "°C). Pack warm layers.");
+    if (d.wind >= 45) a.push("💨 Strong winds on " + niceDay(d.date) + " (" + Math.round(d.wind) + " km/h). Boat rides may be cancelled.");
+    if (d.aqi != null && d.aqi > 150) a.push("😷 Unhealthy air on " + niceDay(d.date) + " (AQI " + d.aqi + "). Carry a mask, especially for children and elders.");
+  });
+  var uvHigh = days.filter(function(d){ return d.uv != null && d.uv >= 8; }).length;
+  if (uvHigh) a.push("🧴 High UV on " + uvHigh + " day(s). Use sunscreen and sunglasses between 11 AM and 3 PM.");
+  return a;
+}
+
+function buildPacking(days, purpose){
+  var p = ["ID proof and tickets (phone + printout)","Phone charger and power bank","Basic medicines and first-aid","Reusable water bottle"];
+  var tmax = Math.max.apply(null, days.map(function(d){ return d.tmax; }));
+  var tmin = Math.min.apply(null, days.map(function(d){ return d.tmin; }));
+  var wet = days.some(function(d){ return (d.rainProb != null && d.rainProb >= 40) || (d.rainSum || 0) >= 2; });
+  var uv = days.some(function(d){ return d.uv != null && d.uv >= 6; });
+  var air = days.some(function(d){ return d.aqi != null && d.aqi > 100; });
+  if (tmax >= 30) p.push("Light cotton clothes","Cap or hat","ORS / electrolyte sachets");
+  if (tmin <= 15) p.push("Light jacket or sweater");
+  if (tmin <= 8) p.push("Thermals, gloves and woollen cap");
+  if (wet) p.push("Umbrella or raincoat","Waterproof pouch for phone","Extra pair of footwear");
+  if (uv) p.push("Sunscreen (SPF 30+)","Sunglasses");
+  if (air) p.push("N95 mask");
+  if (purpose === "beach") p.push("Swimwear and quick-dry towel","Flip-flops");
+  if (purpose === "hills") p.push("Trekking shoes with grip","Small backpack","Torch / headlamp");
+  if (purpose === "business") p.push("Formal wear (crease-free)","Laptop and charger","Business cards / ID badge");
+  if (purpose === "pilgrimage") p.push("Traditional wear for temple visits","Slip-on footwear","Small bag for offerings");
+  return p.filter(function(v, i, arr){ return arr.indexOf(v) === i; });
+}
+
+function aqiText(v){ if (v == null) return "–"; return v + (v <= 50 ? " Good" : v <= 100 ? " Moderate" : v <= 150 ? " Poor (sensitive)" : v <= 200 ? " Unhealthy" : " Very unhealthy"); }
+
+/* Merge API responses into one list of days */
+function mergeDays(start, end, fc, arch, aq){
+  var out = [];
+  var n = daysBetween(start, end);
+  for (var i = 0; i <= n; i++){
+    var date = addDays(start, i), d = null, src = "";
+    if (fc && fc.daily){ var k = fc.daily.time.indexOf(date); if (k >= 0){ d = {code:fc.daily.weather_code[k], tmax:fc.daily.temperature_2m_max[k], tmin:fc.daily.temperature_2m_min[k], rainProb:fc.daily.precipitation_probability_max[k], rainSum:fc.daily.precipitation_sum[k], uv:fc.daily.uv_index_max[k], wind:fc.daily.wind_speed_10m_max[k]}; src = "forecast"; } }
+    if (!d && arch && arch.daily){ var k2 = arch.daily.time.indexOf(minusYear(date)); if (k2 >= 0){ d = {code:arch.daily.weather_code[k2], tmax:arch.daily.temperature_2m_max[k2], tmin:arch.daily.temperature_2m_min[k2], rainProb:null, rainSum:arch.daily.precipitation_sum[k2], uv:null, wind:arch.daily.wind_speed_10m_max[k2]}; src = "last year"; } }
+    if (!d || d.tmax == null) continue;
+    d.date = date; d.src = src; d.aqi = null;
+    if (aq && aq.hourly){ var mx = null; aq.hourly.time.forEach(function(t, j){ if (t.slice(0,10) === date && aq.hourly.us_aqi[j] != null) mx = Math.max(mx == null ? 0 : mx, aq.hourly.us_aqi[j]); }); d.aqi = mx == null ? null : Math.round(mx); }
+    out.push(d);
+  }
+  return out;
+}
+
+/* ---- Places: Wikidata (famous places) + OSRM (road distance) ---- */
+var CAT = {
+  worship:{label:"Temples & worship", icon:"🛕", ids:["Q842402","Q44539","Q5393308","Q16970","Q2977","Q32815","Q1370598"], indoor:true},
+  beach:{label:"Beaches", icon:"🏖️", ids:["Q40080"], indoor:false},
+  nature:{label:"Parks & nature", icon:"🌳", ids:["Q22698","Q1107656","Q43501","Q34038","Q8502"], indoor:false},
+  heritage:{label:"Museums & heritage", icon:"🏛️", ids:["Q33506","Q207694","Q57821","Q839954","Q4989906","Q35509","Q570116"], indoor:true}
+};
+var BUS_ID = "Q494829";
+function catOf(qid){ for (var k in CAT) if (CAT[k].ids.indexOf(qid) >= 0) return k; return null; }
+function placesQuery(lat, lon, radiusKm){
+  var ids = [BUS_ID]; for (var k in CAT) ids = ids.concat(CAT[k].ids);
+  return "SELECT ?item ?itemLabel ?itemDescription ?type ?loc ?links ?open ?close ?fee ?article WHERE {" +
+    " SERVICE wikibase:around { ?item wdt:P625 ?loc. bd:serviceParam wikibase:center \"Point(" + lon + " " + lat + ")\"^^geo:wktLiteral. bd:serviceParam wikibase:radius \"" + radiusKm + "\". }" +
+    " ?item wdt:P31 ?type. VALUES ?type { " + ids.map(function(i){ return "wd:" + i; }).join(" ") + " }" +
+    " ?item wikibase:sitelinks ?links." +
+    " OPTIONAL { ?item wdt:P8626 ?open. } OPTIONAL { ?item wdt:P8627 ?close. } OPTIONAL { ?item wdt:P2555 ?fee. }" +
+    " OPTIONAL { ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. }" +
+    " SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } } ORDER BY DESC(?links) LIMIT 120";
+}
+function parsePoint(wkt){ var m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(wkt || ""); return m ? {lon:+m[1], lat:+m[2]} : null; }
+function parsePlaces(json){
+  var seen = {}, places = [], buses = [];
+  ((json && json.results && json.results.bindings) || []).forEach(function(b){
+    var id = b.item.value.split("/").pop(), qtype = b.type.value.split("/").pop();
+    var name = b.itemLabel ? b.itemLabel.value : id;
+    if (/^Q\d+$/.test(name)) return; // no English name
+    var pt = parsePoint(b.loc && b.loc.value); if (!pt) return;
+    var rec = {id:id, name:name, desc:b.itemDescription ? b.itemDescription.value : "", lat:pt.lat, lon:pt.lon, fame:+(b.links ? b.links.value : 0),
+      open:b.open ? b.open.value : "", close:b.close ? b.close.value : "", fee:b.fee ? b.fee.value : "", wiki:b.article ? b.article.value : ""};
+    if (qtype === BUS_ID){ if (!seen["b" + id]){ seen["b" + id] = 1; buses.push(rec); } return; }
+    if (seen[id]){ var prev = seen[id]; ["open","close","fee","wiki","desc"].forEach(function(k){ if (!prev[k] && rec[k]) prev[k] = rec[k]; }); return; }
+    var c = catOf(qtype); if (!c) return;
+    seen[id] = rec; rec.cat = c; places.push(rec);
+  });
+  places = places.filter(function(p){ return p.wiki || p.fame >= 2; });
+  return {places:places, buses:buses};
+}
+function haversineKm(a, b){ var R = 6371, toR = Math.PI / 180; var dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR; var h = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a.lat*toR)*Math.cos(b.lat*toR)*Math.sin(dLon/2)*Math.sin(dLon/2); return 2 * R * Math.asin(Math.sqrt(h)); }
+function pickMainBus(buses, centre){
+  if (!buses.length) return null;
+  var main = buses.filter(function(b){ return /central|complex|main|major|principal|mgbs|jbs|cbs|majestic|koyambedu|kempegowda|isbt|rtc/i.test(b.name + " " + b.desc); });
+  var pool = main.length ? main : buses;
+  return pool.slice().sort(function(a, b){ return (b.fame - a.fame) || (haversineKm(centre, a) - haversineKm(centre, b)); })[0];
+}
+function timeText(v){ if (!v) return ""; var m = /T(\d\d):(\d\d)/.exec(v) || /^(\d\d):(\d\d)/.exec(v); return m ? m[1] + ":" + m[2] : v; }
+/* Assign outdoor places to the best-weather days and indoor places (temples, museums) to the others */
+function buildItinerary(daysScored, places, perDay){
+  perDay = perDay || 3;
+  var ranked = daysScored.slice().sort(function(a, b){ return b.score - a.score; });
+  var outdoor = places.filter(function(p){ return !CAT[p.cat].indoor; });
+  var indoor = places.filter(function(p){ return CAT[p.cat].indoor; });
+  var plan = {}; daysScored.forEach(function(d){ plan[d.date] = []; });
+  var half = Math.ceil(ranked.length / 2);
+  ranked.forEach(function(d, i){
+    var primary = (i < half && d.score >= 50) ? outdoor : indoor, secondary = primary === outdoor ? indoor : outdoor;
+    while (plan[d.date].length < perDay && (primary.length || secondary.length)) plan[d.date].push((primary.length ? primary : secondary).shift());
+  });
+  return plan;
+}
+if (typeof module !== "undefined") module.exports = {parsePlaces:parsePlaces, pickMainBus:pickMainBus, buildItinerary:buildItinerary, haversineKm:haversineKm, placesQuery:placesQuery, timeText:timeText, scoreDay:scoreDay, buildAlerts:buildAlerts, buildPacking:buildPacking, mergeDays:mergeDays, addDays:addDays, daysBetween:daysBetween, minusYear:minusYear, label:label};
+
+if (typeof document !== "undefined"){
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  var today = isoOf(new Date());
+  $("start").min = today; $("end").min = today;
+  $("start").value = addDays(today, 3); $("end").value = addDays(today, 6);
+  var places = [], lastPlan = null, placeData = {all:[], buses:[], centre:null}, filterCat = "all", lastDays = [];
+
+  function step(text){ var li = document.createElement("li"); li.textContent = text; $("trace").appendChild(li); return li; }
+  function done(li, text, ok){ li.className = ok === false ? "err" : "ok"; if (text) li.textContent = text; }
+  function getJSON(url){ return fetch(url).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+
+  // Read shared link
+  var qs = new URLSearchParams(location.search);
+  if (qs.get("city")) $("city").value = qs.get("city");
+  if (qs.get("from") && qs.get("from") >= today) $("start").value = qs.get("from");
+  if (qs.get("to") && qs.get("to") >= today) $("end").value = qs.get("to");
+  if (qs.get("type")) $("purpose").value = qs.get("type");
+
+  $("goBtn").addEventListener("click", function(){ places = []; $("pickWrap").classList.add("hidden"); run(null); });
+  $("pick").addEventListener("change", function(){ run(places[+$("pick").value]); });
+
+  function run(place){
+    var city = $("city").value.trim(), start = $("start").value, end = $("end").value, purpose = $("purpose").value;
+    if (!city){ $("msg").textContent = "Enter a destination city."; return; }
+    if (!start || !end){ $("msg").textContent = "Choose both dates."; return; }
+    if (start < today){ $("msg").textContent = "The From date can't be in the past."; return; }
+    if (end < start){ $("msg").textContent = "The To date must be on or after the From date."; return; }
+    if (daysBetween(start, end) + 1 > MAX_TRIP_DAYS){ $("msg").textContent = "Please plan up to " + MAX_TRIP_DAYS + " days at a time."; return; }
+    $("msg").textContent = ""; $("goBtn").disabled = true;
+    $("trace").innerHTML = ""; $("traceCard").classList.remove("hidden"); $("out").classList.add("hidden");
+
+    var s1 = step("Finding " + city + "…");
+    var geo = place ? Promise.resolve([place]) : getJSON("https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=" + encodeURIComponent(city)).then(function(j){ return j.results || []; });
+    geo.then(function(res){
+      if (!res.length) throw new Error("NOCITY");
+      if (!place && res.length > 1){
+        places = res;
+        $("pick").innerHTML = res.map(function(r, i){ return "<option value='" + i + "'>" + esc(r.name + (r.admin1 ? ", " + r.admin1 : "") + ", " + (r.country || "")) + "</option>"; }).join("");
+        $("pickWrap").classList.remove("hidden");
+      }
+      var p = res[0];
+      done(s1, "Found " + p.name + (p.admin1 ? ", " + p.admin1 : "") + ", " + (p.country || "") + ".");
+      var lastFc = addDays(today, FORECAST_DAYS - 1);
+      var needFc = start <= lastFc, needArch = end > lastFc;
+      var base = "latitude=" + p.latitude + "&longitude=" + p.longitude + "&timezone=auto";
+      var s2 = step(needFc ? "Getting the live forecast…" : "Dates are more than " + FORECAST_DAYS + " days away, so getting last year's weather for the same dates…");
+      var fcP = needFc ? getJSON("https://api.open-meteo.com/v1/forecast?" + base + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,wind_speed_10m_max&start_date=" + start + "&end_date=" + (end < lastFc ? end : lastFc)) : Promise.resolve(null);
+      var arStart = needFc ? addDays(lastFc, 1) : start;
+      var arP = needArch ? getJSON("https://archive-api.open-meteo.com/v1/archive?" + base + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&start_date=" + minusYear(arStart) + "&end_date=" + minusYear(end)) : Promise.resolve(null);
+      var aqEnd = addDays(today, 4);
+      var s3 = step("Checking air quality…");
+      var aqP = start <= aqEnd ? getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + base + "&hourly=us_aqi&start_date=" + start + "&end_date=" + (end < aqEnd ? end : aqEnd)).catch(function(){ return null; }) : Promise.resolve(null);
+      return Promise.all([fcP, arP, aqP]).then(function(r){
+        done(s2, needFc && needArch ? "Got the live forecast, plus last year's weather for the later dates." : needFc ? "Got the live forecast." : "Got last year's weather for the same dates.");
+        done(s3, r[2] ? "Got the air-quality forecast." : "Air-quality forecast is only available for the next 5 days, so skipped for these dates.");
+        var days = mergeDays(start, end, r[0], r[1], r[2]);
+        if (!days.length) throw new Error("NODATA");
+        var s5 = step("Finding famous places, temples and the main bus stand…");
+        return fetch("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(placesQuery(p.latitude, p.longitude, 30)), {headers:{"Accept":"application/sparql-results+json"}})
+          .then(function(x){ if (!x.ok) throw new Error("HTTP " + x.status); return x.json(); })
+          .then(function(j){
+            var pr = parsePlaces(j);
+            done(s5, "Found " + pr.places.length + " places" + (pr.buses.length ? " and " + pr.buses.length + " bus station(s)." : ". No bus station is listed, so distances are from the city centre."));
+            return pr;
+          }, function(){ done(s5, "The places service didn't respond, so the plan shows weather only.", false); return {places:[], buses:[]}; })
+          .then(function(pr){
+            placeData = {all:pr.places.slice(0, 40), buses:pr.buses, centre:{lat:p.latitude, lon:p.longitude, name:p.name + " city centre"}};
+            var s4 = step("Scoring each day and writing your plan…");
+            render(p, start, end, purpose, days);
+            done(s4, "Plan ready.");
+            if (placeData.all.length) loadDistances(placeData.buses.length ? pickMainBus(placeData.buses, placeData.centre) : placeData.centre, true);
+          });
+      });
+    }).catch(function(e){
+      var li = step(e.message === "NOCITY" ? "Couldn't find \"" + city + "\". Check the spelling or try a nearby bigger city." : e.message === "NODATA" ? "No weather data was returned for these dates. Try different dates." : "The weather service didn't respond. Check your internet and try again.");
+      done(li, null, false);
+    }).then(function(){ $("goBtn").disabled = false; });
+  }
+
+
+  function gmaps(q){ return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q); }
+  function gdir(from, to){ return "https://www.google.com/maps/dir/?api=1&origin=" + from.lat + "," + from.lon + "&destination=" + to.lat + "," + to.lon + "&travelmode=transit"; }
+  function loadDistances(origin, first){
+    placeData.origin = origin;
+    if (first){
+      var opts = placeData.buses.map(function(b, i){ return "<option value='b" + i + "'" + (b === origin ? " selected" : "") + ">🚌 " + esc(b.name) + "</option>"; });
+      opts.push("<option value='c'" + (origin === placeData.centre ? " selected" : "") + ">📍 " + esc(placeData.centre.name) + "</option>");
+      $("busSel").innerHTML = opts.join("");
+    }
+    placeData.all.forEach(function(pl){ pl.km = Math.round(haversineKm(origin, pl) * 1.3 * 10) / 10; pl.min = null; pl.est = true; });
+    renderPlaces();
+    var coords = [origin].concat(placeData.all).map(function(x){ return x.lon.toFixed(5) + "," + x.lat.toFixed(5); }).join(";");
+    fetch("https://router.project-osrm.org/table/v1/driving/" + coords + "?sources=0&annotations=distance,duration")
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.code !== "Ok" || placeData.origin !== origin) return;
+        placeData.all.forEach(function(pl, i){ var d = j.distances[0][i+1], t = j.durations[0][i+1]; if (d != null){ pl.km = Math.round(d / 100) / 10; pl.min = Math.round(t / 60); pl.est = false; } });
+        renderPlaces();
+      }).catch(function(){});
+  }
+  function renderPlaces(){
+    var all = placeData.all;
+    if (!all.length){ $("places").innerHTML = "<tr><td colspan='6'>No famous places were found in open data for this city. Try a nearby bigger city.</td></tr>"; $("chips").innerHTML = ""; $("placesNote").textContent = ""; return; }
+    var counts = {}; all.forEach(function(p){ counts[p.cat] = (counts[p.cat] || 0) + 1; });
+    $("chips").innerHTML = "<button type='button' class='chip' data-c='all' aria-pressed='" + (filterCat === "all") + "'>All (" + all.length + ")</button>" +
+      Object.keys(CAT).filter(function(k){ return counts[k]; }).map(function(k){ return "<button type='button' class='chip' data-c='" + k + "' aria-pressed='" + (filterCat === k) + "'>" + CAT[k].icon + " " + CAT[k].label + " (" + counts[k] + ")</button>"; }).join("");
+    var list = all.filter(function(p){ return filterCat === "all" || p.cat === filterCat; });
+    if ($("sortSel").value === "dist") list = list.slice().sort(function(a, b){ return (a.km || 1e9) - (b.km || 1e9); });
+    var o = placeData.origin;
+    $("places").innerHTML = list.map(function(p){
+      var hrs = p.open || p.close ? timeText(p.open) + " – " + timeText(p.close) : "<span class='muted'>Not listed</span>";
+      return "<tr><td><strong>" + esc(p.name) + "</strong>" + (p.desc ? "<br><span class='src'>" + esc(p.desc) + "</span>" : "") + "</td>" +
+        "<td>" + CAT[p.cat].icon + " " + esc(CAT[p.cat].label) + "</td>" +
+        "<td>" + (p.km != null ? (p.est ? "about " : "") + p.km + " km" + (p.min != null ? "<br><span class='src'>~" + p.min + " min drive, no traffic</span>" : "") : "–") + "</td>" +
+        "<td>" + hrs + "</td><td>" + (p.fee ? "₹" + esc(p.fee) : "<span class='muted'>Not listed</span>") + "</td>" +
+        "<td class='lnk'><a target='_blank' rel='noopener noreferrer' href='" + esc(gmaps(p.name + " " + (placeData.centre ? placeData.centre.name.replace(" city centre", "") : ""))) + "'>Timings &amp; fee ↗</a>" +
+        (o ? "<a target='_blank' rel='noopener noreferrer' href='" + esc(gdir(o, p)) + "'>Directions ↗</a>" : "") +
+        (p.wiki ? "<a target='_blank' rel='noopener noreferrer' href='" + esc(p.wiki) + "'>About ↗</a>" : "") + "</td></tr>";
+    }).join("") || "<tr><td colspan='6'>No places in this category.</td></tr>";
+    $("placesNote").textContent = "Places and their fame ranking come from Wikidata, an open public database. Road distance is from " + (o ? o.name : "the city centre") + " (OpenStreetMap routing; \"about\" means a straight-line estimate). Opening hours and entry fees are rarely published as open data and change for festivals, so tap \"Timings & fee\" to see the latest on Google Maps before you go.";
+  }
+  $("chips").addEventListener("click", function(e){ var b = e.target.closest("button[data-c]"); if (!b) return; filterCat = b.getAttribute("data-c"); renderPlaces(); });
+  $("sortSel").addEventListener("change", renderPlaces);
+  $("busSel").addEventListener("change", function(){ var v = $("busSel").value; loadDistances(v === "c" ? placeData.centre : placeData.buses[+v.slice(1)], false); });
+  function renderItinerary(days){
+    var plan = buildItinerary(days, placeData.all.slice(0, days.length * 3));
+    $("itin").innerHTML = days.map(function(d){
+      var l = label(d.score), items = plan[d.date] || [];
+      return "<li><strong>" + esc(niceDay(d.date)) + "</strong> " + wmo(d.code)[0] + " <span class='pill " + l[1] + "'>" + l[0] + "</span><br>" +
+        (items.length ? items.map(function(p){ return CAT[p.cat].icon + " " + esc(p.name); }).join(" · ") : "<span class='muted'>Free day / rest</span>") +
+        (d.score < 50 ? "<br><span class='src'>Weather is not great, so this day has mostly indoor places (temples, museums).</span>" : "") + "</li>";
+    }).join("");
+    return plan;
+  }
+  function render(p, start, end, purpose, days){
+    days.forEach(function(d){ var r = scoreDay(d, purpose); d.score = r.score; d.why = r.why; });
+    var ranked = days.slice().sort(function(a, b){ return b.score - a.score || (a.date < b.date ? -1 : 1); });
+    var best = ranked[0], worst = ranked[ranked.length - 1];
+    var avgMax = days.reduce(function(s, d){ return s + d.tmax; }, 0) / days.length;
+    var rainy = days.filter(function(d){ return (d.rainProb != null && d.rainProb >= 50) || (d.rainSum || 0) >= 5; }).length;
+    var place = p.name + (p.admin1 ? ", " + p.admin1 : "") + ", " + (p.country || "");
+    $("title").textContent = "2. Your plan for " + place;
+    var bl = label(best.score), wl = label(worst.score);
+    $("hero").innerHTML =
+      "<div class='kpi best'><div class='muted'>Best day to go out</div><div class='v'>" + wmo(best.code)[0] + " " + esc(niceDay(best.date)) + "</div><span class='pill " + bl[1] + "'>" + bl[0] + " · " + best.score + "/100</span></div>" +
+      (days.length > 1 ? "<div class='kpi worst'><div class='muted'>Plan indoor activities</div><div class='v'>" + wmo(worst.code)[0] + " " + esc(niceDay(worst.date)) + "</div><span class='pill " + wl[1] + "'>" + wl[0] + " · " + worst.score + "/100</span>" + (worst.why.length ? "<div class='muted'>" + esc(worst.why.join(", ")) + "</div>" : "") + "</div>" : "") +
+      "<div class='kpi'><div class='muted'>Average daytime temperature</div><div class='v'>" + Math.round(avgMax) + "°C</div></div>" +
+      "<div class='kpi'><div class='muted'>Rainy days</div><div class='v'>" + rainy + " of " + days.length + "</div></div>";
+    var alerts = buildAlerts(days);
+    $("alerts").innerHTML = (alerts.length ? alerts : ["✅ No weather risks found for your dates. Enjoy your trip!"]).map(function(a){ return "<li>" + esc(a) + "</li>"; }).join("");
+    $("days").innerHTML = days.map(function(d){
+      var l = label(d.score), w = wmo(d.code);
+      return "<tr" + (d === best ? " class='top'" : "") + "><td><strong>" + esc(niceDay(d.date)) + "</strong>" + (d.src === "last year" ? "<br><span class='src'>last year's weather</span>" : "") + "</td>" +
+        "<td>" + w[0] + " " + esc(w[1]) + "</td><td>" + Math.round(d.tmax) + "° / " + Math.round(d.tmin) + "°</td>" +
+        "<td>" + (d.rainProb != null ? d.rainProb + "%" : (d.rainSum != null ? d.rainSum + " mm" : "–")) + "</td>" +
+        "<td>" + (d.uv != null ? Math.round(d.uv) : "–") + "</td><td>" + Math.round(d.wind) + " km/h</td><td>" + esc(aqiText(d.aqi)) + "</td>" +
+        "<td><span class='pill " + l[1] + "'>" + l[0] + " " + d.score + "</span>" + (d.why.length ? "<br><span class='src'>" + esc(d.why.join(", ")) + "</span>" : "") + "</td></tr>";
+    }).join("");
+    var anyArch = days.some(function(d){ return d.src === "last year"; });
+    $("srcNote").textContent = "Live forecast from Open-Meteo" + (anyArch ? "; rows marked \"last year's weather\" show the same dates last year as a guide, because forecasts only go " + FORECAST_DAYS + " days ahead" : "") + ". Travel score: 100 = ideal; rain, storms, heat, cold, wind and poor air lower it.";
+    filterCat = "all"; renderPlaces();
+    var plan = renderItinerary(days);
+    var pack = buildPacking(days, purpose);
+    $("pack").innerHTML = pack.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("");
+    var text = "Trip plan: " + place + "\n" + niceDay(start) + " to " + niceDay(end) + "\n\nBest day to go out: " + niceDay(best.date) + " (" + wmo(best.code)[1] + ", " + Math.round(best.tmax) + "°C)\n" +
+      (days.length > 1 ? "Plan indoor activities: " + niceDay(worst.date) + (worst.why.length ? " (" + worst.why.join(", ") + ")" : "") + "\n" : "") +
+      "\nAlerts:\n" + (alerts.length ? alerts.map(function(a){ return "- " + a; }).join("\n") : "- None") +
+      "\n\nDay plan:\n" + days.map(function(d){ return "- " + niceDay(d.date) + ": " + ((plan[d.date] || []).map(function(x){ return x.name; }).join(", ") || "Free day"); }).join("\n") + "\n\nPack: " + pack.join(", ") + "\n\nMade with Smart Trip Planner Agent";
+    $("shareText").textContent = text;
+    lastPlan = {text:text, link:location.origin + location.pathname + "?city=" + encodeURIComponent($("city").value.trim()) + "&from=" + start + "&to=" + end + "&type=" + purpose};
+    $("out").classList.remove("hidden");
+    $("out").scrollIntoView({behavior:"smooth"});
+  }
+
+  function copy(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ $("copyMsg").textContent = "Copied."; }, function(){ $("copyMsg").textContent = "Copy didn't work; select the text and copy it."; }); }
+  $("copyBtn").addEventListener("click", function(){ if (lastPlan) copy(lastPlan.text); });
+  $("linkBtn").addEventListener("click", function(){ if (lastPlan) copy(lastPlan.link); });
+  if (qs.get("city")) run(null);
+}
+</script>
+</body>
+</html>
