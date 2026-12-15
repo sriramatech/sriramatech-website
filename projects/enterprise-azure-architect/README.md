@@ -27,3 +27,9 @@ This first version is a **rule-based interactive prototype**, not an AI model or
 1. Detailed architecture diagrams and service selection trade-offs.
 2. Validated Terraform/Bicep starter generation with tests and security checks.
 3. AI-backed natural-language requirements analysis through a secured backend, with explicit human approval for changes.
+
+## Phase 3: Architecture and automation starter
+
+The page now includes an **Automation & architecture starter** panel. Choose a prefix and Terraform/Bicep, then select **Generate starter files** to download a scenario-region-specific starter file, audit-only policy and validation checklist. The static `automation/` directory also contains sample files. The generated files are deliberately small and do not deploy complete platform landing zones or applications.
+
+The architecture diagram was generated with Microsoft Copilot.
